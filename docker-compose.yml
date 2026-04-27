@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+
+  # ─── Base de datos PostgreSQL para Healenium ───────────────────────────────
+  db:
+    image: postgres:15-alpine
+    container_name: healenium_db
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB:       healenium
+      POSTGRES_USER:     healenium_user
+      POSTGRES_PASSWORD: healenium_password
+    volumes:
+      - ./init:/docker-entrypoint-initdb.d
+    networks:
+      - healenium-network
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U healenium_user -d healenium"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Backend de Healenium (Self-Healing service) ───────────────────────────
+  healenium:
+    image: healenium/hlm-backend:3.5.1
+    container_name: healenium_backend
+    ports:
+      - "7878:7878"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL:      jdbc:postgresql://db:5432/healenium
+      SPRING_DATASOURCE_USERNAME: healenium_user
+      SPRING_DATASOURCE_PASSWORD: healenium_password
+      SERVER_PORT:                7878
+    networks:
+      - healenium-network
+    restart: always
+
+networks:
+  healenium-network:
+    driver: bridge

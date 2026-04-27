@@ -1,0 +1,64 @@
+plugins {
+    id 'java'
+    id 'net.serenity-bdd.serenity-gradle-plugin' version '5.3.9'
+}
+
+group = 'com.saucedemo'
+version = '1.0'
+
+/*
+ * Java Toolchain - fija Java 21 para compilacion Y ejecucion de tests.
+ * Usa Amazon Corretto 21 disponible en ~/.jdks/corretto-21.0.9
+ */
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+compileJava.options.encoding     = 'UTF-8'
+compileTestJava.options.encoding = 'UTF-8'
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    serenityVersion  = '5.3.9'
+    cucumberVersion  = '7.15.0'
+    healeniumVersion = '3.5.8'
+}
+
+dependencies {
+    // Driver factory (main scope)
+    implementation "net.serenity-bdd:serenity-core:${serenityVersion}"
+    implementation "com.epam.healenium:healenium-web:${healeniumVersion}"
+    implementation 'io.github.bonigarcia:webdrivermanager:5.9.2'
+
+    // SerenityBDD + Cucumber + Screenplay (test scope)
+    testImplementation "net.serenity-bdd:serenity-cucumber:${serenityVersion}"
+    testImplementation "net.serenity-bdd:serenity-screenplay:${serenityVersion}"
+    testImplementation "net.serenity-bdd:serenity-screenplay-webdriver:${serenityVersion}"
+    testImplementation "io.cucumber:cucumber-java:${cucumberVersion}"
+    testImplementation 'junit:junit:4.13.2'
+}
+
+test {
+    useJUnit()
+    systemProperties System.properties
+    systemProperty 'cucumber.filter.tags', System.getProperty('cucumber.filter.tags', '')
+
+    testLogging {
+        showStandardStreams = true
+        events 'passed', 'skipped', 'failed', 'standardOut', 'standardError'
+        exceptionFormat    = 'full'
+        showExceptions     = true
+        showCauses         = true
+        showStackTraces    = true
+    }
+
+    outputs.upToDateWhen { false }
+    finalizedBy 'aggregate'
+}
+
+gradle.startParameter.continueOnFailure = true
